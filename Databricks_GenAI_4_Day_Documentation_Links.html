@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azure Databricks GenAI training documentation and reading links</title>
+<style>
+body { color: #1b2634; background: #fff; font: 1rem/1.6 system-ui, sans-serif; margin: 0; }
+main { max-width: 72rem; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; margin: auto; }
+h1, h2, h3, h4 { line-height: 1.25; }
+h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #ced8e4; }
+a { color: #064c99; text-underline-offset: .16em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; }
+th, td { padding: .55rem .7rem; border: 1px solid #ced8e4; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #eef4fa; }
+.link-note { margin: 0; color: #444f5b; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<p class="link-note">Reference links open in a new tab.</p>
+<h1 id="azure-databricks-genai-training-documentation-and-reading-links">Azure Databricks GenAI training — documentation and reading links</h1>
+<p>Use this guide alongside the trainer demos and participant workbooks for the four-day course. Start with the references needed for the day's lab, then use the additional reading and self-checks to prepare for the <a target="_blank" rel="noopener noreferrer" href="https://www.databricks.com/learn/certification/genai-engineer-associate">Databricks Certified Generative AI Engineer Associate exam</a>. The self-checks use the same fictional Northstar support workflow as the labs.</p>
+<p>All links were checked on 7 December 2026. You can read the references without signing in. Running the Azure Databricks exercises requires a workspace and the permissions described in the lab guides. Additional reading includes topics for independent study after class.</p>
+<h2 id="day-1-genai-foundations-databricks-workspace-and-prompting">Day 1 — GenAI foundations, Databricks workspace, and prompting</h2>
+<p>Start with a prompt and follow it through tokenization, model inference, and generation. Then use the workspace and AI Playground to test prompts and save the Northstar support tickets in Delta.</p>
+<h3 id="generative-ai-and-industry-applications">Generative AI and industry applications</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Generative AI, LLMs, and enterprise use cases</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/training/modules/fundamentals-generative-ai/">Microsoft Learn • Generative AI fundamentals</a></td>
+</tr>
+<tr>
+<td>Tokens, token IDs, embeddings, and Transformer architectures</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/learn/llm-course/chapter1/4">Hugging Face • How Transformers work</a></td>
+</tr>
+<tr>
+<td>Self-attention and next-token prediction</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/learn/llm-course/chapter1/6">Hugging Face • Decoder models</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-llms-work">How LLMs work</h3>
+<p>A generation model converts the prompt into token IDs and embeddings, processes context through Transformer layers, and scores the next token. It selects a token, adds it to the sequence, and repeats until it reaches a stopping condition.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How LLMs work from input to generated text</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/learn/llm-course/chapter1/8">Hugging Face • Introduction to large language models</a></td>
+</tr>
+<tr>
+<td>Transformer architecture, optional research reading</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1706.03762">Research paper • Attention Is All You Need</a></td>
+</tr>
+<tr>
+<td>Encoder–decoder models</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/learn/llm-course/chapter1/7">Hugging Face • Sequence-to-sequence models</a></td>
+</tr>
+<tr>
+<td>Tokenization and detokenization</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/learn/llm-course/chapter2/4">Hugging Face • Tokenizers</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="decoding-and-sampling-demos">Decoding and sampling demos</h3>
+<p>Use the same ticket prompt for each demo and change one setting at a time. Temperature changes how sharply probabilities favor the leading candidates. Top-p changes how many candidates are needed to reach a cumulative probability threshold. Top-k keeps a fixed number of leading candidates.</p>
+<p>For example, with probabilities of 60%, 25%, 10%, and 5%, top-p at 0.90 keeps three candidates, and top-k at 2 keeps two. Use the notebook for any controls your Playground model does not expose.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Greedy decoding, temperature, top-p, and top-k</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/transformers/main/en/main_classes/text_generation">Hugging Face • Generation configuration</a></td>
+</tr>
+<tr>
+<td>Temperature demo · change the probability distribution</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/blog/how-to-generate">Hugging Face blog • Illustrated guide to decoding</a></td>
+</tr>
+<tr>
+<td>Top-p demo · keep enough tokens to reach a probability threshold</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1904.09751">Research paper • Neural Text Degeneration and Nucleus Sampling</a></td>
+</tr>
+<tr>
+<td>Top-k demo · keep a fixed number of candidates</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/blog/how-to-generate#top-k-sampling">Hugging Face blog • Top-K sampling walkthrough</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="databricks-workspace-compute-and-delta">Databricks workspace, compute, and Delta</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Databricks GenAI capabilities</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/">Microsoft Learn • Build GenAI agents on Azure Databricks</a></td>
+</tr>
+<tr>
+<td>AI functions for classification and summarization</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/large-language-models/ai-functions">Microsoft Learn • Transform unstructured data using AI Functions</a></td>
+</tr>
+<tr>
+<td>Classroom compute</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/compute/configure">Microsoft Learn • Configure classic compute</a></td>
+</tr>
+<tr>
+<td>Machine learning runtime used in the labs</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/release-notes/runtime/18ml">Microsoft Learn • Databricks Runtime 18 LTS ML</a></td>
+</tr>
+<tr>
+<td>Notebook cells and Python/SQL</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/notebooks/notebooks-code">Microsoft Learn • Run code in Databricks notebooks</a></td>
+</tr>
+<tr>
+<td>Spark and PySpark DataFrames</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://spark.apache.org/docs/latest/api/python/getting_started/quickstart_df.html">Apache Spark • PySpark DataFrame quickstart</a></td>
+</tr>
+<tr>
+<td>SQL queries and ticket counts</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/sql/language-manual/sql-ref-syntax-qry-select">Microsoft Learn • SELECT</a></td>
+</tr>
+<tr>
+<td>Unity Catalog and three-part table names</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/">Microsoft Learn • Unity Catalog</a></td>
+</tr>
+<tr>
+<td>Persist the ticket handoff as a Delta table</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/getting-started/create-table">Microsoft Learn • Create a table</a></td>
+</tr>
+<tr>
+<td>Temporary views for lab queries</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.createOrReplaceTempView.html">Apache Spark • createOrReplaceTempView</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="prompt-engineering-and-ai-playground">Prompt engineering and AI Playground</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Playground and prompt comparison</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-gateway/query-models-playground">Microsoft Learn • Query models in AI Playground</a></td>
+</tr>
+<tr>
+<td>GPT-OSS 20B and other hosted models</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/foundation-model-apis/supported-models">Microsoft Learn • Supported Foundation Model APIs</a></td>
+</tr>
+<tr>
+<td>Prompt instructions, examples, and supplied context</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering">Microsoft Learn • Prompt engineering techniques</a></td>
+</tr>
+<tr>
+<td>JSON output and schema enforcement on supported endpoints</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/structured-outputs">Microsoft Learn • Structured outputs</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="additional-reading-platform-and-model-fundamentals">Additional reading — platform and model fundamentals</h3>
+<p>Know where code runs, where data lives, and which identity can access it. In the ticket lab, a table stores structured ticket records. A volume can hold the source PDF files used by the policy assistant. The SQL warehouse, notebook compute, and serving endpoint perform different jobs.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workspace, classic vs. serverless compute, and SQL warehouses</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/compute/">Microsoft Learn • Compute</a></td>
+</tr>
+<tr>
+<td>Workspace objects, permissions, and compute access modes</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/security/auth/access-control/">Microsoft Learn • Access control lists</a></td>
+</tr>
+<tr>
+<td>Managed versus external data and file storage</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/volumes/">Microsoft Learn • Unity Catalog volumes</a></td>
+</tr>
+<tr>
+<td>Context length, input/output token budget, and hosted model selection</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/foundation-model-apis/limits">Microsoft Learn • Foundation Model API limits</a></td>
+</tr>
+<tr>
+<td>Embeddings for finding similar text</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html">Sentence Transformers • Semantic search</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Self-check</strong> — Design a prompt that returns a ticket category and a reason in predictable fields. Explain how context length affects the source text you can attach and what you would validate before saving a result.</p>
+<h2 id="day-2-llm-workflows-fine-tuning-and-experiment-tracking">Day 2 — LLM workflows, fine-tuning, and experiment tracking</h2>
+<p>Use the same tickets to run a FLAN-T5 baseline, train a LoRA adapter on labeled examples, and log both runs in MLflow. Save and reload the router for Day 3.</p>
+<h3 id="building-the-first-llm-workflow">Building the first LLM workflow</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pretraining versus task fine-tuning</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/learn/llm-course/chapter3/1">Hugging Face • Fine-tuning a pretrained model</a></td>
+</tr>
+<tr>
+<td>Hugging Face integration on Azure Databricks</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/train-model/huggingface/">Microsoft Learn • Hugging Face Transformers</a></td>
+</tr>
+<tr>
+<td>Classroom model and task</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/google/flan-t5-small">Google on Hugging Face • FLAN-T5 Small model card</a></td>
+</tr>
+<tr>
+<td>Load tokenizers and models through Auto classes</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/transformers/en/model_doc/auto">Hugging Face • Transformers Auto classes</a></td>
+</tr>
+<tr>
+<td>Pre-stage model files for restricted environments</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/huggingface_hub/en/guides/download">Hugging Face • Download files from the Hub</a></td>
+</tr>
+<tr>
+<td>Notebook package installation and Python restart</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/libraries/notebooks-python-libraries">Microsoft Learn • Notebook-scoped Python libraries</a></td>
+</tr>
+<tr>
+<td>Serverless notebook dependencies, if used</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/compute/serverless/dependencies">Microsoft Learn • Configure your serverless environment</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="fine-tuning-methods-and-training-practices">Fine-tuning methods and training practices</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full fine-tuning and validation with Transformers</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/transformers/en/training">Hugging Face • Fine-tune a pretrained model</a></td>
+</tr>
+<tr>
+<td>PEFT, LoRA configuration, and adapter merging</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/peft/en/package_reference/lora">Hugging Face • LoRA reference</a></td>
+</tr>
+<tr>
+<td>LoRA adapter design, optional research reading</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2106.09685">Research paper • LoRA</a></td>
+</tr>
+<tr>
+<td>Training loop, batches, loss, and optimization</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html">PyTorch • Optimizing model parameters</a></td>
+</tr>
+<tr>
+<td>AdamW optimizer</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://docs.pytorch.org/docs/2.15/generated/torch.optim.AdamW.html">PyTorch • AdamW</a></td>
+</tr>
+<tr>
+<td>Seeds and repeatability</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://docs.pytorch.org/docs/2.15/notes/randomness.html">PyTorch • Reproducibility</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="mlflow-tracking-and-model-packaging">MLflow tracking and model packaging</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline and tuned runs, parameters, metrics, and artifacts</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/ml/tracking/">MLflow • Experiment tracking</a></td>
+</tr>
+<tr>
+<td>Package and reload the ticket router</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/api_reference/python_api/mlflow.pyfunc.html">MLflow • Python model API</a></td>
+</tr>
+<tr>
+<td>Model signature and input example</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/ml/model/signatures/">MLflow • Model signatures</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="additional-reading-choose-and-compare-approaches">Additional reading — choose and compare approaches</h3>
+<p>Start with a prompt baseline for ticket routing. Use retrieval when the answer depends on a policy that changes. Consider fine-tuning when you have representative examples and need more consistent task behavior. Compare model choices on the same held-out cases and track quality, latency, and cost.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Review model task, intended use, limitations, and licensing</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/hub/model-cards">Hugging Face • Model cards</a></td>
+</tr>
+<tr>
+<td>Prompting, RAG, and fine-tuning as design choices</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/retrieval-augmented-generation">Microsoft Learn • Retrieval-augmented generation</a></td>
+</tr>
+<tr>
+<td>Manage, version, and promote prompts</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/genai/prompt-registry/">MLflow • Prompt Registry</a></td>
+</tr>
+<tr>
+<td>Compare model results with a consistent evaluation dataset</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/genai/datasets/">MLflow • Evaluation datasets</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Self-check</strong> — Explain how you would adapt the same support assistant for changing policy answers and for consistent ticket routing. Identify the data and metric you would use to test each change.</p>
+<h2 id="day-3-model-evaluation-deployment-and-inference">Day 3 — Model evaluation, deployment, and inference</h2>
+<p>Review held-out results, register a version in Unity Catalog, and run the same acceptance payload against the served or notebook-loaded router. Preserve a known-good version for the rollback exercise. The lab also records valid-label rate, the fraction of outputs in the allowed route list.</p>
+<h3 id="evaluation-before-deployment">Evaluation before deployment</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Held-out ticket routing metrics and per-class results</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://scikit-learn.org/stable/modules/model_evaluation.html">scikit-learn • Classification metrics</a></td>
+</tr>
+<tr>
+<td>Exact match for one label per ticket</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.accuracy_score.html">scikit-learn • Accuracy score</a></td>
+</tr>
+<tr>
+<td>Macro-F1 and class imbalance</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html">scikit-learn • F1 score</a></td>
+</tr>
+<tr>
+<td>Read Day 2 run evidence</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/api_reference/python_api/mlflow.client.html">MLflow • Tracking client API</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="deployment-and-lifecycle">Deployment and lifecycle</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Choose managed foundation models, custom online serving, or external serving</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/">Microsoft Learn • Azure Databricks Model Serving</a></td>
+</tr>
+<tr>
+<td>Nightly or scheduled batch scoring</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-inference/">Microsoft Learn • Batch inference</a></td>
+</tr>
+<tr>
+<td>Registration, Unity Catalog permissions, versions, and aliases</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/manage-model-lifecycle/">Microsoft Learn • Manage model lifecycle in Unity Catalog</a></td>
+</tr>
+<tr>
+<td>Deploy a pinned model version and configure capacity or traffic</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/create-manage-serving-endpoints">Microsoft Learn • Create and manage custom serving endpoints</a></td>
+</tr>
+<tr>
+<td>Query endpoints, DataFrame-shaped payloads, and acceptance checks</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/score-custom-model-endpoints">Microsoft Learn • Query a custom model endpoint</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="scaling-and-monitoring">Scaling and monitoring</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Concurrency, autoscaling, and scale-to-zero</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/glossary">Microsoft Learn • Model Serving concepts</a></td>
+</tr>
+<tr>
+<td>Endpoint health, performance, and diagnostics</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/monitor-diagnose-endpoints">Microsoft Learn • Monitor serving endpoints</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="additional-reading-operating-and-evaluating-a-deployment">Additional reading — operating and evaluating a deployment</h3>
+<p>Use offline evaluation to compare candidates before release. After deployment, monitor quality alongside p95 latency, failure rate, token use, and cost. Pair automated scorers with human review on examples where the business impact is high.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Batch text generation in SQL with ai_query</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/sql/language-manual/functions/ai_query">Microsoft Learn • ai_query function</a></td>
+</tr>
+<tr>
+<td>Endpoint access and permissions</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/security/auth/access-control/">Microsoft Learn • Manage serving endpoint permissions</a></td>
+</tr>
+<tr>
+<td>Endpoint identity and access to Unity Catalog resources</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/store-env-variable-model-serving">Microsoft Learn • Access Databricks resources from a serving endpoint</a></td>
+</tr>
+<tr>
+<td>Use judges and identify when a reference answer is needed</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/mlflow3/genai/eval-monitor/concepts/judges/">Microsoft Learn • Built-in LLM judges</a></td>
+</tr>
+<tr>
+<td>Define a custom scorer for business rules</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/genai/eval-monitor/scorers/custom/">MLflow • Custom scorers</a></td>
+</tr>
+<tr>
+<td>Evaluate production traffic and surface regressions</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/mlflow3/genai/eval-monitor/production-monitoring">Microsoft Learn • GenAI monitoring</a></td>
+</tr>
+<tr>
+<td>Collect payloads and monitor deployed model or agent traffic</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-gateway/inference-tables">Microsoft Learn • Inference tables</a></td>
+</tr>
+<tr>
+<td>Rate limits, guardrails, and usage tracking</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-gateway/">Microsoft Learn • Unity Gateway</a></td>
+</tr>
+<tr>
+<td>Track platform usage and investigate cost</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/admin/system-tables/billing">Microsoft Learn • Billable usage system table</a></td>
+</tr>
+<tr>
+<td>Break down gateway traffic and model usage</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-gateway/usage-tracking">Microsoft Learn • Track model usage</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Self-check</strong> — The overnight ticket backlog can wait, but an interactive support request needs an immediate response. Pick a deployment for each workload. Name one authorization check, one quality measure, and one operational metric for the interactive path.</p>
+<h2 id="day-4-enterprise-applications-capstone-and-certification">Day 4 — Enterprise applications, capstone, and certification</h2>
+<p>Build a Northstar support assistant that routes tickets and answers policy questions from authorized evidence. Test grounded answers, abstentions, and access filtering, then review the exam guide.</p>
+<h3 id="enterprise-applications-and-architecture">Enterprise applications and architecture</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enterprise case study · internal colleague support</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://www.databricks.com/customers/co-op">Databricks customer story • Co-op</a></td>
+</tr>
+<tr>
+<td>Enterprise case study · technical service operations</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://www.databricks.com/blog/legacy-lakehouse-how-mazda-accelerated-genai-technical-service-operations">Databricks engineering blog • Mazda</a></td>
+</tr>
+<tr>
+<td>Enterprise patterns and RAG architecture</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/retrieval-augmented-generation">Microsoft Learn • Retrieval-augmented generation</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="capstone-preparation-retrieval-and-generation">Capstone — preparation, retrieval, and generation</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Policy document preparation and chunking</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/tutorials/ai-cookbook/quality-data-pipeline-rag">Microsoft Learn • Prepare data for RAG</a></td>
+</tr>
+<tr>
+<td>TF-IDF keyword retrieval baseline</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html">scikit-learn • TfidfVectorizer</a></td>
+</tr>
+<tr>
+<td>Normalize prompts, require evidence, and handle missing answers</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering">Microsoft Learn • Prompt engineering techniques</a></td>
+</tr>
+<tr>
+<td>Apply audience access controls before generating</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/filters-and-masks/">Microsoft Learn • Unity Catalog row filters and column masks</a></td>
+</tr>
+<tr>
+<td>Trace router, retrieval, and generation</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/genai/tracing/">MLflow • Tracing for GenAI</a></td>
+</tr>
+<tr>
+<td>Evaluate answer quality, retrieval, and groundedness</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/mlflow3/genai/eval-monitor/third-party-scorers/trulens">Microsoft Learn • TruLens evaluation scorers</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="optional-capstone-extension-managed-retrieval">Optional capstone extension — managed retrieval</h3>
+<p>Use the same acceptance questions for both retrieval implementations. Compare recall at k and latency, and verify that audience filtering happens before retrieved text reaches the generation prompt.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Managed AI Search and semantic retrieval extension</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-search/ai-search">Microsoft Learn • Databricks AI Search</a></td>
+</tr>
+<tr>
+<td>Delta Change Data Feed for the applicable index configuration</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/tables/features/change-data-feed">Microsoft Learn • Use Delta Lake change data feed</a></td>
+</tr>
+<tr>
+<td>Create or sync a Delta Sync index</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-search/create-ai-search">Microsoft Learn • Create AI Search endpoints and indexes</a></td>
+</tr>
+<tr>
+<td>Query the index and apply audience filters</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-search/query-ai-search">Microsoft Learn • Query an AI Search index</a></td>
+</tr>
+<tr>
+<td>Compare document Q&amp;A with tool-using agents</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/custom-agents/author-agent">Microsoft Learn • Author an AI agent</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="additional-reading-document-preparation-and-retrieval-quality">Additional reading — document preparation and retrieval quality</h3>
+<p>For the policy assistant, preserve section headings, policy version, and access metadata when you make chunks. Check whether the correct passage reaches the top results before evaluating the answer. The exam guide uses the term <strong>Vector Search</strong> for the capability documented as <strong>AI Search</strong> in current Azure documentation.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Extract text from PDFs, images, and office documents</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/sql/language-manual/functions/ai_parse_document">Microsoft Learn • ai_parse_document</a></td>
+</tr>
+<tr>
+<td>Compare fixed, recursive, and document-aware chunking</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://docs.langchain.com/oss/python/integrations/splitters">LangChain • Text splitters</a></td>
+</tr>
+<tr>
+<td>Measure retrieval quality using ranked results</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://www.sbert.net/docs/package_reference/sentence_transformer/evaluation.html">Sentence Transformers • Information retrieval evaluator</a></td>
+</tr>
+<tr>
+<td>Compare keyword, semantic, and hybrid search and apply reranking</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/ai-search/query-ai-search">Microsoft Learn • Query an AI Search index</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="additional-reading-chains-agents-and-deployment">Additional reading — chains, agents, and deployment</h3>
+<p>A chain can follow fixed steps to retrieve a policy and draft an answer. A tool-using agent can choose among approved actions or data sources. For example, it can query structured ticket statistics through Genie and retrieve a policy through a knowledge assistant. Decide how to validate tool inputs, persist state, and promote changes before going live.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build deterministic chains and tool-using agents</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://docs.langchain.com/oss/python/langchain/agents">LangChain • Agents</a></td>
+</tr>
+<tr>
+<td>Define governed tools and choose managed, external, or custom MCP</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/mcp-tools/">Microsoft Learn • MCP on Databricks</a></td>
+</tr>
+<tr>
+<td>Choose Knowledge Assistant, Information Extraction, or Multiagent Supervisor</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/concepts/">Microsoft Learn • Agent Bricks</a></td>
+</tr>
+<tr>
+<td>Use Genie to answer governed questions over structured data</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/genie/">Microsoft Learn • What is Genie?</a></td>
+</tr>
+<tr>
+<td>Persist intermediate agent state and chat history</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/custom-agents/stateful-agents">Microsoft Learn • Agent memory</a></td>
+</tr>
+<tr>
+<td>Build a user-facing interface and manage app authorization</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/dev-tools/databricks-apps/">Microsoft Learn • Databricks Apps</a></td>
+</tr>
+<tr>
+<td>Deploy across environments and test application components</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/dev-tools/bundles/">Microsoft Learn • Declarative Automation Bundles</a></td>
+</tr>
+<tr>
+<td>Stage and validate governed tools</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/agents/custom-agents/create-custom-tool">Microsoft Learn • Unity Catalog functions as agent tools</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="additional-reading-governance-and-human-feedback">Additional reading — governance and human feedback</h3>
+<p>Authorize access before retrieval, use the caller's identity to enforce data permissions, mask sensitive fields where appropriate, and capture reviewer feedback on ambiguous or incorrect answers.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identify data that needs anonymization, masking, or exclusion</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/azure/databricks/sql/language-manual/functions/ai_mask">Microsoft Learn • ai_mask</a></td>
+</tr>
+<tr>
+<td>Recognize prompt injection and protect tool access</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/">OWASP • Prompt Injection</a></td>
+</tr>
+<tr>
+<td>Check dataset sources and license metadata before use</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/hub/datasets-cards">Hugging Face • Dataset cards</a></td>
+</tr>
+<tr>
+<td>Collect reviewer feedback and use it to improve evaluation</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/genai/assessments/feedback/">MLflow • Human feedback</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="certification-preparation">Certification preparation</h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Certification objectives and official exam guide</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://www.databricks.com/learn/certification/genai-engineer-associate">Databricks • Generative AI Engineer Associate</a></td>
+</tr>
+<tr>
+<td>Exam syllabus and official practice questions</td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://www.databricks.com/sites/default/files/2026-03/Databricks-Certified-Generative-AI-Engineer-Associate-Exam-Guide-Mar26.pdf">Databricks • Exam guide (PDF)</a></td>
+</tr>
+</tbody>
+</table>
+<h4 id="exam-domains-mapped-to-the-training">Exam domains mapped to the training</h4>
+<table>
+<thead>
+<tr>
+<th>Exam domain</th>
+<th>Where to study</th>
+<th>What to be able to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Design Applications</td>
+<td>Days 1 and 4</td>
+<td>Turn a business goal into inputs, outputs, and ordered steps. Choose between a prompt, chain, retrieval workflow, and Agent Bricks capability.</td>
+</tr>
+<tr>
+<td>2. Data Preparation</td>
+<td>Days 1 and 4</td>
+<td>Choose and parse source files, remove noise, chunk by document structure, store the results in governed Delta tables, and assess retrieval and reranking.</td>
+</tr>
+<tr>
+<td>3. Application Development</td>
+<td>Days 1, 2, and 4</td>
+<td>Compare models and embedding limits, improve prompts, use model cards, choose a framework, and use MLflow traces to diagnose a chain or agent.</td>
+</tr>
+<tr>
+<td>4. Assembling and Deploying Applications</td>
+<td>Days 2–4</td>
+<td>Package a model or chain with its dependencies and signature, register it in Unity Catalog, query an index, choose serving or batch scoring, and manage tools, app state, and releases.</td>
+</tr>
+<tr>
+<td>5. Governance</td>
+<td>Days 1, 3, and 4</td>
+<td>Set resource permissions, enforce document access, check licenses, mask sensitive data, and defend the workflow against untrusted instructions.</td>
+</tr>
+<tr>
+<td>6. Evaluation and Monitoring</td>
+<td>Days 2–4</td>
+<td>Compare models with consistent datasets, choose judges and custom scorers, collect feedback, and track production traffic, quality, latency, and cost.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="scenario-practice">Scenario practice</h4>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The operations team wants markdown summaries for people and machine-readable categories for dashboards. What would you design?</td>
+<td>Specify the human and machine outputs separately. For the dashboard path, ask for a structured schema and validate categories before writing records to Delta.</td>
+</tr>
+<tr>
+<td>The policy retriever misses the right procedure when a question uses a product acronym. What would you change first?</td>
+<td>Keep a labeled query set, inspect chunk boundaries and metadata, then compare keyword, semantic, and hybrid retrieval. Evaluate recall at k before and after reranking.</td>
+</tr>
+<tr>
+<td>The correct passage reaches the model, but its answer cites the wrong policy. Where would you inspect the failure?</td>
+<td>Inspect the generation prompt and source IDs in the trace. Score citation validity and groundedness separately from retrieval, and route unsupported answers to abstention.</td>
+</tr>
+<tr>
+<td>How would you deploy a new router version while preserving a quick rollback?</td>
+<td>Validate the input/output signature, register the tested model version, deploy with a controlled traffic change, and keep the prior version available. Use scheduled batch inference for backlogs.</td>
+</tr>
+<tr>
+<td>A user requests a restricted policy and asks the agent to ignore its access rules. What prevents disclosure?</td>
+<td>Enforce access controls at retrieval using verified identity, restrict tool permissions, mask sensitive fields as appropriate, and treat user and retrieved text as untrusted.</td>
+</tr>
+<tr>
+<td>The support assistant becomes more expensive and slower after release. What would you inspect?</td>
+<td>Compare request volume, tokens per request, p95 latency, errors, and model usage. Use traces and sampled production requests to locate the expensive step, then verify quality against the same evaluation cases.</td>
+</tr>
+</tbody>
+</table>
+<p>After attempting the scenarios, use the official exam guide's sample questions to check your reasoning. Reopen the certification page before booking to confirm the active exam guide.</p>
+</main></body></html>
