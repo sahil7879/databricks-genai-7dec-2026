@@ -463,6 +463,18 @@ Open the notebook’s MLflow experiment. Find northstar-frozen and look for accu
 
 **Your checkpoint**  Save the frozen baseline run ID and its metrics. These are your before-training measurements.
 
+| Option | What it changes | When I’d use it |
+|---|---|---|
+| **Hugging Face PEFT with IA³** | Learns small scaling vectors while keeping the base model weights frozen. | The closest experiment for your current lab. Keep FLAN-T5 Base, the training data, and the evaluation set fixed, then compare IA³ with LoRA. ([Hugging Face][1]) |
+| **Hugging Face SetFit** | Fine-tunes a sentence encoder and trains a classification head that predicts labels directly. | My first model alternative for your `access`, `email`, and `hardware` labels, especially with a small labeled dataset. ([Hugging Face][2]) |
+| **Hugging Face Transformers Trainer** | Can update every weight in FLAN-T5 Base through full fine-tuning. | Useful if adapter experiments plateau and you have GPU compute. It would be a lower priority for your 16 GB, 4-core training setup. ([Hugging Face][3]) |
+
+[1]: https://huggingface.co/docs/peft/package_reference/ia3?utm_source=chatgpt.com "IA3"
+
+[2]: https://huggingface.co/docs/setfit/index?utm_source=chatgpt.com "SetFit"
+
+[3]: https://huggingface.co/docs/transformers/main_classes/trainer?utm_source=chatgpt.com "Trainer"
+
 ## Lab 2.3 — Train the LoRA adapter
 
 ### Cell 3. Train on the 15 labeled examples
