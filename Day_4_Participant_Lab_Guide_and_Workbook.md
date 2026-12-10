@@ -287,72 +287,281 @@ Record one route error, retrieval error, generation error, or correctly handled 
 
 ## Lab 4.2 — Databricks AI Search RAG
 
-Create **D04B_Northstar_AI_Search_RAG**. Run Common Cells 1–3 in this notebook. The managed lab uses its own MiniLM instance and does not depend on Chroma or on the state of the first notebook.
+Create a Python notebook named **D04B_Northstar_AI_Search_RAG** in your workspace and attach the approved CPU compute. Paste each of the following code blocks into its own cell and run them in order.
 
-You need a Unity Catalog workspace with serverless enabled, read access to the source and index, and permission to create the index or use the trainer's prebuilt index. The notebook can stay on the lab CPU compute. When provisioning is unavailable, follow the trainer walkthrough and use your Chroma scorecard for the capstone.
+Download [Northstar_IT_Support_Policies.md](https://chatgpt.com/library?file_id=libfile_8b33a7d3fc5881918bce9c83e19490ef&account_id=personal). It contains the same four policies as D04A Common Cell 2. D04B reads the uploaded file using its own notebook session.
 
-### Cell B1 — Write the Delta source
+### Optional dependency setup
 
-Run this cell if you own or have write access to a dedicated lab schema. If the trainer shared an existing source and index, set **AI_INDEX** to the exact three-level index name at the start of Cell B2 and skip this cell and provisioning.
+Run these two blocks in separate cells if the imports are missing. If PyTorch is missing, use the approved CPU build or the class ML runtime.
 
 ```python
-CATALOG = "day2-catalog"  # Replace if your writable training catalog differs.
-SCHEMA = "day2-schema"    # Replace for your own lab schema if working concurrently.
+%pip install "databricks-sdk>=0.67,<1" "sentence-transformers>=5,<6" "transformers>=4.57,<5" sentencepiece
+```
+
+```python
+dbutils.library.restartPython()
+```
+
+### Cell B1 — Connect to the Day 3 router
+
+Adjust `ENDPOINT` if needed. Record the returned label for the VPN question and compare it with the expected route, `access`.
+
+```python
+from time import perf_counter
+
+import torch
+from databricks.sdk import WorkspaceClient
+from sentence_transformers import SentenceTransformer
+from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+ENDPOINT = "northstar_router"  # Change only if your Day 3 endpoint uses another name.
+workspace = WorkspaceClient()
+ALLOWED_ROUTES = {"access", "email", "hardware", "manual_review"}
+
+def route_ticket(text):
+    response = workspace.serving_endpoints.query(
+        name=ENDPOINT,
+        dataframe_records=[{"ticket_text": text}],
+    )
+    rows = response.predictions
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise RuntimeError(f"Expected one prediction row from {ENDPOINT}: {rows!r}")
+    label = rows[0].get("route")
+    if label not in ALLOWED_ROUTES:
+        raise RuntimeError(f"Unexpected route: {label!r}")
+    return label
+
+VPN_Q = "Where do I enroll for VPN access?"
+print("Live router route:", route_ticket(VPN_Q))
+```
+
+### Cell B2 — Configure the volume
+
+Set your own catalog and schema. If your trainer supplied a volume, set `VOLUME` to that name and comment out the `CREATE VOLUME` line.
+
+```python
+CATALOG = "day2-catalog"  # Use your writable training catalog.
+SCHEMA = "day2-schema"    # Use your assigned lab schema.
+VOLUME = "northstar_day4_docs"
 SOURCE_NAME = "northstar_day4_ai_search_source"
 INDEX_NAME = "northstar_day4_ai_search_index"
-AI_INDEX = f"{CATALOG}.{SCHEMA}.{INDEX_NAME}"
 
 def sql_identifier(name):
-    tick = chr(96)
-    return tick + name.replace(tick, tick * 2) + tick
+    return "`" + name.replace("`", "``") + "`"
 
-SOURCE_TABLE = ".".join(sql_identifier(name) for name in (CATALOG, SCHEMA, SOURCE_NAME))
-spark.sql(f"""
-CREATE TABLE IF NOT EXISTS {SOURCE_TABLE} (
-    chunk_id STRING, title STRING, body STRING, category STRING,
-    audience STRING, embedding ARRAY<FLOAT>
-) USING DELTA TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')
-""")
+def qualified_name(name):
+    return ".".join(sql_identifier(part) for part in (CATALOG, SCHEMA, name))
 
-source_rows = [
-    (row["chunk_id"], row["title"], row["body"], row["category"], row["audience"], vector)
-    for row, vector in zip(policies, document_vectors.tolist(), strict=True)
+SOURCE_TABLE = qualified_name(SOURCE_NAME)
+AI_INDEX = f"{CATALOG}.{SCHEMA}.{INDEX_NAME}"
+FILE_PATH = f"/Volumes/{CATALOG}/{SCHEMA}/{VOLUME}/Northstar_IT_Support_Policies.md"
+
+spark.sql(f"CREATE VOLUME IF NOT EXISTS {qualified_name(VOLUME)}")
+print("Upload the policy file to:", FILE_PATH)
+```
+
+Before running B3, open the volume in **Catalog Explorer** and upload **Northstar_IT_Support_Policies.md**. Check that the file appears at the path printed above.
+
+### Cell B3 — Read the policy file and create chunks
+
+Each policy heading provides its ID, category, audience, and title. The text beneath the heading becomes the chunk body. Expect four rows, `KB01`–`KB04`.
+
+```python
+import re
+from pathlib import Path
+
+policy_file = Path(FILE_PATH)
+if not policy_file.is_file():
+    raise FileNotFoundError(f"Upload Northstar_IT_Support_Policies.md to {FILE_PATH}")
+
+document = policy_file.read_text(encoding="utf-8-sig")
+heading = re.compile(
+    r"(?m)^##[ \t]+(KB[0-9]+)[ \t]*\|[ \t]*(access|email|hardware)"
+    r"[ \t]*\|[ \t]*(employee|support)[ \t]*\|[ \t]*(.+?)[ \t]*$"
+)
+sections = list(heading.finditer(document))
+policies = []
+for position, section in enumerate(sections):
+    end = sections[position + 1].start() if position + 1 < len(sections) else len(document)
+    chunk_id, category, audience, title = section.groups()
+    body = document[section.end():end].strip()
+    if not body:
+        raise ValueError(f"{chunk_id} has an empty policy body")
+    policies.append(dict(chunk_id=chunk_id, title=title, body=body,
+                         category=category, audience=audience))
+
+ids = [row["chunk_id"] for row in policies]
+assert len(ids) == 4 and set(ids) == {"KB01", "KB02", "KB03", "KB04"}, ids
+AUDIENCES = {"employee": ["employee"], "support": ["employee", "support"]}
+ESCROW_Q = "Who approves restricted escrow?"
+display(policies)
+```
+
+### Cell B4 — Create embeddings and write the Delta source
+
+MiniLM embeds the title and body together. The Delta table keeps the text, metadata, and vectors. Use a personal lab schema if the existing source table contains different records.
+
+```python
+embedder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2", device="cpu")
+texts = [f"{row['title']}\n{row['body']}" for row in policies]
+sizes = [len(embedder.tokenizer(text, truncation=False)["input_ids"]) for text in texts]
+assert max(sizes) <= embedder.max_seq_length, "Split long sections before embedding."
+vectors = embedder.encode(texts, normalize_embeddings=True)
+assert vectors.shape == (4, 384), vectors.shape
+
+row_schema = "chunk_id STRING, title STRING, body STRING, category STRING, audience STRING, embedding ARRAY<FLOAT>"
+rows = [
+    (p["chunk_id"], p["title"], p["body"], p["category"], p["audience"], vector)
+    for p, vector in zip(policies, vectors.tolist(), strict=True)
 ]
-spark.createDataFrame(source_rows, """
-    chunk_id STRING, title STRING, body STRING, category STRING,
-    audience STRING, embedding ARRAY<FLOAT>
-""").createOrReplaceTempView("northstar_day4_input")
-# Insert absent IDs. Reruns preserve existing policy rows.
+spark.sql(f"""
+CREATE TABLE IF NOT EXISTS {SOURCE_TABLE} ({row_schema})
+USING DELTA TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')
+""")
+spark.createDataFrame(rows, row_schema).createOrReplaceTempView("northstar_day4_file_chunks")
 spark.sql(f"""
 MERGE INTO {SOURCE_TABLE} AS target
-USING northstar_day4_input AS source ON target.chunk_id = source.chunk_id
+USING northstar_day4_file_chunks AS source ON target.chunk_id = source.chunk_id
+WHEN MATCHED AND (
+    NOT (target.title <=> source.title)
+    OR NOT (target.body <=> source.body)
+    OR NOT (target.category <=> source.category)
+    OR NOT (target.audience <=> source.audience)
+) THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *
 """)
 summary = spark.sql(f"""
-SELECT count(*), count(DISTINCT chunk_id), min(size(embedding)),
-       max(size(embedding)), count(embedding)
+SELECT count(*), count(DISTINCT chunk_id), min(size(embedding)), max(size(embedding))
 FROM {SOURCE_TABLE}
 """).first()
-assert tuple(summary) == (4, 4, 384, 384, 4), summary
+assert tuple(summary) == (4, 4, 384, 384), summary
+display(spark.sql(f"SELECT chunk_id, title, body, category, audience FROM {SOURCE_TABLE} ORDER BY chunk_id"))
 print("Source:", SOURCE_TABLE, "| Index:", AI_INDEX)
 ```
 
-If reusing a source that was edited in a previous session, compare its policy text with Common Cell 2 before comparing the two labs. Use a fresh personal schema if the fixtures differ and you need both labs to start from identical data.
+Check that the table contains four distinct rows and each vector has 384 values.
 
-### Provision a Standard endpoint and a Triggered Delta Sync index
+### Create the managed index
 
-1. In **Compute → AI Search**, use an approved **Standard** endpoint or create a lab endpoint if authorized.
-2. In **Catalog Explorer**, open the source printed by B1 and select **Create → Vector search index**.
-3. Set the index name to **northstar_day4_ai_search_index**, choose the Standard endpoint, and set primary key to **chunk_id**. Choose **Use existing embeddings**, column **embedding**, dimension **384**, and **Triggered** sync. Include **body**, **category**, and **audience** in the synced columns.
-4. Wait for the initial sync and verify the index is ready. For a shared index, the querying identity needs **USE CATALOG**, **USE SCHEMA**, and **SELECT** on the index. Use a shared index only as directed by the trainer.
+1. Open **Compute → AI Search** and select an approved **Standard** endpoint.
+2. Open the Delta table printed by B4 in **Catalog Explorer**, then select **Create → Vector search index**.
+3. Name the index `northstar_day4_ai_search_index` in the same catalog and schema. Use `chunk_id` as the primary key. Choose **Use existing embeddings**, column `embedding`, dimension **384**, and **Triggered** sync. Include `body`, `category`, and `audience` in the synced columns.
+4. Wait for the initial sync to complete and the index to show as ready.
 
-### Cell B2 — Query the managed index
+If your trainer supplies an index with the same policy data, run B1, paste the following block with the exact index name, then continue from B5a. If your workspace cannot query AI Search, follow the trainer walkthrough and use the Chroma scorecard for the capstone.
+
+```python
+AI_INDEX = "<catalog>.<schema>.<trainer_index_name>"
+AUDIENCES = {"employee": ["employee"], "support": ["employee", "support"]}
+ESCROW_Q = "Who approves restricted escrow?"
+embedder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2", device="cpu")
+```
+
+### Cell B5a — Load the answer model
+
+```python
+GENERATOR_MODEL = "google/flan-t5-base"  # Use an approved snapshot path if needed.
+tokenizer = AutoTokenizer.from_pretrained(GENERATOR_MODEL)
+generator = AutoModelForSeq2SeqLM.from_pretrained(GENERATOR_MODEL).to("cpu").eval()
+```
+
+### Cell B5b — Define grounded answering and evaluation
+
+```python
+def generate_answer(question, passage=None, *, one_shot=False):
+    example = (
+        "Example passage: Password resets use the service desk.\n"
+        "Example question: Where do I reset my password?\n"
+        "Example answer: the service desk\n\n"
+        if one_shot else ""
+    )
+    if passage is None:
+        prompt = f"Question: {question}\nAnswer:"
+    else:
+        prompt = (
+            "Copy a short answer from the passage. If it does not answer the question, reply UNKNOWN.\n"
+            f"{example}Passage: {passage}\nQuestion: {question}\nAnswer:"
+        )
+    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512)
+    with torch.inference_mode():
+        output = generator.generate(**inputs, max_new_tokens=40, do_sample=False)
+    return tokenizer.decode(output[0], skip_special_tokens=True).strip()
+
+def normalize(text):
+    return " ".join(text.casefold().split()).strip(" .!?\"'")
+
+def answer_question(question, role, *, mode="strict"):
+    if mode not in {"strict", "authorized"}:
+        raise ValueError("Choose strict or authorized.")
+    result = {"mode": mode, "route": None, "retrieved": None, "score": None,
+              "source": None, "answer": None}
+    if role not in AUDIENCES:
+        return dict(result, status="access_denied")
+
+    result["route"] = route_ticket(question)
+    if result["route"] == "manual_review":
+        return dict(result, status="manual_review")
+
+    category = result["route"] if mode == "strict" else None
+    hit = retrieve(question, role, category)
+    if hit is not None:
+        result.update(retrieved=hit["source"], score=hit["score"])
+    if hit is None or hit["score"] < MIN_SCORE:
+        return dict(result, status="insufficient_evidence")
+
+    answer = generate_answer(question, hit["text"])
+    candidate = normalize(answer)
+    if not candidate or candidate == "unknown" or candidate not in normalize(hit["text"]):
+        return dict(result, status="unverified_answer")
+    return dict(result, status="answered", answer=answer, source=hit["source"])
+
+cases = [
+    (VPN_Q, "employee", "access", "KB01", "employee portal"),
+    ("What should I do about mailbox quota?", "employee", "email", "KB02", "archive old mail"),
+    ("How do I request battery replacement?", "employee", "hardware", "KB03", "hardware ticket"),
+    (ESCROW_Q, "employee", None, None, None),
+    (ESCROW_Q, "support", "access", "KB04", "security duty manager"),
+    ("What is the office cafeteria menu?", "employee", None, None, None),
+]
+
+def run_scorecard(mode):
+    for question, role, expected_route, expected_source, expected_answer in cases:
+        start = perf_counter()
+        result = answer_question(question, role, mode=mode)
+        route_ok = None if expected_route is None else result["route"] == expected_route
+        source_ok = result["retrieved"] == expected_source if expected_source else result["source"] is None
+        answer_ok = (
+            expected_answer in normalize(result["answer"] or "")
+            if expected_answer else result["status"] != "answered"
+        )
+        print(role, question)
+        print({"route_ok": route_ok, "source_or_abstention_ok": source_ok,
+               "answer_ok": answer_ok, "elapsed_s": round(perf_counter() - start, 2), **result})
+
+def check_retrieval():
+    # Hold the route fixed to separate search behavior from endpoint accuracy.
+    vpn = retrieve(VPN_Q, "employee", "access")
+    wrong = retrieve(VPN_Q, "employee", "email")
+    recovered = retrieve(VPN_Q, "employee", None)
+    restricted_employee = retrieve(ESCROW_Q, "employee", None)
+    restricted_support = retrieve(ESCROW_Q, "support", None)
+    assert vpn and vpn["source"] == "KB01", vpn
+    assert wrong is None or wrong["source"] != "KB01", wrong
+    assert recovered and recovered["source"] == "KB01", recovered
+    assert restricted_employee is None or restricted_employee["source"] != "KB04", restricted_employee
+    assert restricted_support and restricted_support["source"] == "KB04", restricted_support
+    print("Wrong category:", wrong)
+    print("Authorized recovery:", recovered)
+```
+
+### Cell B6 — Query the index and validate retrieval
+
+Use fixed categories to verify search independently of the router prediction.
 
 ```python
 import json
 
-# If you skipped B1, uncomment and set the exact name from Catalog Explorer.
-# AI_INDEX = "day2-catalog.day2-schema.northstar_day4_ai_search_index"
 status = workspace.vector_search_indexes.get_index(index_name=AI_INDEX).status
 assert status and status.ready, f"Wait for the index to be ready: {status}"
 
@@ -389,21 +598,24 @@ def retrieve(question, role, category=None):
 check_retrieval()
 ```
 
-### Cell B3 — Compare results
+Check that the VPN query retrieves `KB01` with the correct category. Employees cannot retrieve `KB04`; support can.
+
+### Cell B7 — Run the end-to-end scorecard
 
 ```python
 for mode in ("strict", "authorized"):
     run_scorecard(mode)
 ```
 
-Compare **source ID**, **access behavior**, and **answer quality** for the same questions across notebooks. Chroma uses cosine similarity in this lab and Databricks transforms squared Euclidean distance into an ANN score. Compare source IDs and pass/fail checks directly. Interpret raw scores on each backend's own scale.
+Compare source IDs, access behavior, and answer quality with D04A. Chroma uses cosine similarity, and AI Search reports a score based on squared Euclidean distance. Interpret each backend's scores on its own scale.
 
-**Optional policy update.** In your own Delta source, change a synthetic policy's text and regenerate its vector with MiniLM. Trigger a sync from the index page. After it completes, verify that the same ID returns the new passage. Use a read-only demonstration for any shared index.
+**Optional policy update.** Edit a section of your own Markdown file and retain its chunk ID. Upload the revised file, rerun B3 and B4, and trigger an index sync. After sync completes, rerun B6 and B7 to check the revised passage.
 
 ### Troubleshoot
 
 | Symptom | Check |
 | --- | --- |
+| Policy file is missing | Check the printed volume path, exact filename, and volume read access. |
 | First router call takes longer | Confirm the serving endpoint is ready and allow for a cold start. |
 | Router returns `email` for a VPN question | Compare strict and authorized modes, then use the replay to validate retrieval independently. |
 | AI Search is missing or the index shows 403 | Check serverless availability, index permissions, and the exact three-level index name. |
@@ -438,7 +650,7 @@ Find the route, retrieval, and generation stages in the trace. Compare with a ca
 
 | Question | Check after discussing |
 | --- | --- |
-| A policy changes weekly. Where do you update it? | Update the source text and its embedding, then refresh retrieval. |
+| A policy changes weekly. Where do you update it? | Update the source document, rerun parsing and embedding to update Delta, then trigger an index sync. |
 | VPN tickets are mislabeled as email. What can you diagnose independently? | Replay retrieval with the wrong and correct categories, then validate the router separately on labeled tickets. |
 | Which index option matches the lab? | Triggered Delta Sync, Standard endpoint, existing precomputed vectors. |
 | The model cites KB01 for a cafeteria question. What failed? | Inspect retrieval relevance, score cutoff, and whether the quoted answer addresses the question. |
@@ -451,6 +663,7 @@ For an enterprise comparison, read the [Co-op case study](https://www.databricks
 ### References
 
 - [Azure Databricks custom model scoring](https://learn.microsoft.com/en-us/azure/databricks/machine-learning/model-serving/score-custom-model-endpoints)
+- [Upload to a Unity Catalog volume](https://learn.microsoft.com/en-us/azure/databricks/volumes/volume-files)
 - [Chroma clients and in-memory mode](https://cookbook.chromadb.dev/core/clients/)
 - [Databricks AI Search overview](https://learn.microsoft.com/en-us/azure/databricks/ai-search/ai-search)
 - [Create AI Search endpoints and indexes](https://learn.microsoft.com/en-us/azure/databricks/ai-search/create-ai-search)
