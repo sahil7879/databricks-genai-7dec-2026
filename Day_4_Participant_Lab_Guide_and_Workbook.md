@@ -74,6 +74,14 @@ print("Live router route:", route_ticket(VPN_Q))
 **Check.** Record the endpoint's actual label. For this question the intended label is **access**. The supplied Day 3 test notebook recorded **4/6** on its six-ticket batch, with both known access examples routed to **email**. A successful API response and a correct prediction are separate checks. The endpoint may take longer on the first call after scaling to zero.
 
 ### Common Cell 2 — Define the policy corpus and load the models
+| Strategy | How it splits text | When to use it |
+|---|---|---|
+| **Fixed-size** | Cuts the text every *N* tokens. You can overlap adjacent chunks so text near a boundary appears in both. | A quick baseline for plain text. It can split instructions mid-sentence, and too much overlap can return near-duplicates. |
+| **Recursive** | Tries to split on paragraphs first, then smaller boundaries like sentences or spaces when a passage is too long. | A practical default for documents with readable paragraphs and uneven section lengths. |
+| **Structure-aware** | Uses the document’s headings, FAQ entries, lists, or table boundaries to decide what belongs together. | Policy manuals and runbooks. Keep a procedure with its prerequisites and a table row with enough header context to understand it. |
+| **Semantic** | Groups neighboring sentences by meaning and starts a new chunk when the topic changes. | Long, loosely structured text such as meeting transcripts. It requires extra processing, and the results depend on where you set the topic-change threshold. | ([Microsoft Learn][1])
+
+[1]: https://learn.microsoft.com/en-us/azure/databricks/agents/tutorials/ai-cookbook/quality-data-pipeline-rag?utm_source=chatgpt.com "Build an unstructured data pipeline for RAG - Azure Databricks"
 
 The labels and synthetic policy IDs are shared across both labs. MiniLM embeds policy text and questions on the notebook CPU. The separate FLAN-T5 Base checkpoint generates short answers on that same CPU. The LoRA-tuned router stays behind Model Serving.
 
