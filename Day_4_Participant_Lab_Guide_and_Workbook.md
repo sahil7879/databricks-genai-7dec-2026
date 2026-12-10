@@ -31,7 +31,7 @@ Copy Common Cells 1–3 into both notebooks, then continue with A1–A2 in the C
 Use the same Azure Databricks workspace and CPU compute that you used to test the serving endpoint. Run this cell and the following common cells in **each** new notebook. If imports are missing, run the install cell below, restart Python, and run the notebook from the beginning. For the Chroma notebook, run the Chroma install cell too. Use existing Torch on your ML runtime or install the approved CPU PyTorch build if Torch is missing.
 
 ```python
-%pip install "databricks-sdk>=0.67,<1" "sentence-transformers>=5,<6" "transformers>=4.57,<5" sentencepiece
+%pip install "sentence-transformers>=5,<6" "transformers>=4.57,<5" sentencepiece
 ```
 
 ```python
